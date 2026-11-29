@@ -22,6 +22,17 @@ export const DEMO_PRODUCTS: ProductCard[] = [
   make('d8', 'Noble Accent Chair', 'Chairs', 12500, 'Fabric, solid wood', 'A compact chair that brings a touch of gold to any corner.'),
 ];
 
+/** What a real visitor sees if the system cannot be reached: nothing invented. */
+export const EMPTY_SITE: SiteData = {
+  stats: { products: 0, categories: 0, showrooms: 0 },
+  categories: [],
+  featured: [],
+  showrooms: [],
+  contact: { phone: null, whatsapp: null, hours: null },
+  showPrices: true,
+};
+
+/** Sample content, shown only while developing and the backend is off. */
 export const DEMO_SITE: SiteData = {
   stats: { products: 24, categories: 6, showrooms: 3 },
   categories: ['Sofas', 'Beds', 'Dining', 'Chairs', 'Wardrobes', 'Office'].map((name, index) => ({
@@ -32,9 +43,8 @@ export const DEMO_SITE: SiteData = {
   })),
   featured: DEMO_PRODUCTS,
   showrooms: [
-    { id: 's1', name: 'Bole Showroom', address: 'Bole, Addis Ababa', phone: null },
-    { id: 's2', name: 'Piassa Showroom', address: 'Piassa, Addis Ababa', phone: null },
-    { id: 's3', name: 'CMC Showroom', address: 'CMC, Addis Ababa', phone: null },
+    { id: 's1', name: 'Showroom 1 (sample)', address: null, phone: null },
+    { id: 's2', name: 'Showroom 2 (sample)', address: null, phone: null },
   ],
   contact: { phone: null, whatsapp: null, hours: null },
   showPrices: true,

@@ -6,115 +6,95 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 interface HeroSceneProps {
   /** called after the first picture is drawn (so the page can fade the scene in) */
   onReady?: () => void;
-  /** called when the browser cannot show 3D (the page then keeps its still background) */
+  /** called when the browser cannot show 3D */
   onFail?: () => void;
 }
 
-const GOLD = 0xd9a441;
 const easeOutCubic = (t: number): number => 1 - (1 - t) ** 3;
 
-/** A soft round glow, drawn once on a tiny canvas and used for the floor light and the floating dust. */
-function glowTexture(): THREE.CanvasTexture {
-  const size = 128;
+/** A soft, dark-brown blob. Placed under the chair it makes the chair look like it rests on the floor. */
+function contactShadowTexture(): THREE.CanvasTexture {
+  const size = 256;
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
   const context = canvas.getContext('2d');
   if (context) {
     const gradient = context.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-    gradient.addColorStop(0, 'rgba(255,224,150,1)');
-    gradient.addColorStop(0.35, 'rgba(226,176,74,0.45)');
-    gradient.addColorStop(1, 'rgba(226,176,74,0)');
+    gradient.addColorStop(0, 'rgba(70,48,30,0.55)');
+    gradient.addColorStop(0.55, 'rgba(70,48,30,0.2)');
+    gradient.addColorStop(1, 'rgba(70,48,30,0)');
     context.fillStyle = gradient;
     context.fillRect(0, 0, size, size);
   }
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  return texture;
+  return new THREE.CanvasTexture(canvas);
 }
 
-/** The armchair, built from rounded boxes (soft velvet) and gold metal. Faces +z. */
+/** A lounge chair in oat-coloured fabric with walnut legs and small brass feet. Faces +z. */
 function buildChair(): THREE.Group {
   const chair = new THREE.Group();
 
-  const gold = new THREE.MeshPhysicalMaterial({ color: GOLD, metalness: 1, roughness: 0.2, clearcoat: 0.5, clearcoatRoughness: 0.2 });
-  const velvet = new THREE.MeshPhysicalMaterial({
-    color: 0x18181b,
-    roughness: 0.92,
-    sheen: 1,
-    sheenRoughness: 0.45,
-    sheenColor: new THREE.Color(0x7a5c22),
-  });
-  const velvetSoft = velvet.clone();
-  velvetSoft.color.set(0x242428);
-  const pillow = new THREE.MeshPhysicalMaterial({
-    color: 0xb48a30,
-    roughness: 0.85,
-    sheen: 1,
-    sheenRoughness: 0.4,
-    sheenColor: new THREE.Color(0xf3d58a),
-  });
+  const fabric = new THREE.MeshPhysicalMaterial({ color: 0xd3c7b4, roughness: 0.95, sheen: 0.7, sheenRoughness: 0.6, sheenColor: new THREE.Color(0xffffff) });
+  const fabricSoft = new THREE.MeshPhysicalMaterial({ color: 0xded3c1, roughness: 0.95, sheen: 0.7, sheenRoughness: 0.6, sheenColor: new THREE.Color(0xffffff) });
+  const cushion = new THREE.MeshPhysicalMaterial({ color: 0x9a7753, roughness: 0.9, sheen: 0.5, sheenRoughness: 0.6, sheenColor: new THREE.Color(0xe8d2b0) });
+  const walnut = new THREE.MeshStandardMaterial({ color: 0x6b4a2f, roughness: 0.55, metalness: 0 });
+  const brass = new THREE.MeshStandardMaterial({ color: 0xb8892d, roughness: 0.35, metalness: 0.9 });
 
-  const box = (width: number, height: number, depth: number, radius: number, material: THREE.Material, segments = 5): THREE.Mesh => {
-    const mesh = new THREE.Mesh(new RoundedBoxGeometry(width, height, depth, segments, radius), material);
+  const box = (width: number, height: number, depth: number, radius: number, material: THREE.Material): THREE.Mesh => {
+    const mesh = new THREE.Mesh(new RoundedBoxGeometry(width, height, depth, 5, radius), material);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     return mesh;
   };
 
-  // frame and seat
-  const base = box(1.1, 0.3, 1.0, 0.06, velvet);
-  base.position.set(0, 0.5, 0);
-  const trim = box(1.14, 0.035, 1.04, 0.015, gold, 3);
-  trim.position.set(0, 0.352, 0);
-  const seat = box(0.92, 0.2, 0.84, 0.09, velvetSoft);
-  seat.position.set(0, 0.74, 0.06);
+  // seat base and seat cushion
+  const base = box(1.04, 0.22, 0.92, 0.08, fabric);
+  base.position.set(0, 0.54, 0);
+  const seat = box(0.9, 0.18, 0.82, 0.09, fabricSoft);
+  seat.position.set(0, 0.72, 0.05);
 
-  // back, with a tufted cushion and gold buttons
-  const back = box(1.1, 0.95, 0.24, 0.1, velvet);
-  back.position.set(0, 1.1, -0.42);
-  back.rotation.x = -0.12;
+  // back, slightly reclined
+  const back = box(1.02, 0.8, 0.2, 0.1, fabric);
+  back.position.set(0, 1.02, -0.4);
+  back.rotation.x = -0.16;
+  const backCushion = box(0.82, 0.5, 0.14, 0.09, fabricSoft);
+  backCushion.position.set(0, 1.04, -0.27);
+  backCushion.rotation.x = -0.16;
 
-  const cushion = new THREE.Group();
-  cushion.position.set(0, 1.12, -0.26);
-  cushion.rotation.x = -0.12;
-  const cushionBody = box(0.84, 0.58, 0.17, 0.09, velvetSoft);
-  cushion.add(cushionBody);
-  for (const x of [-0.25, 0, 0.25]) {
-    for (const y of [-0.14, 0.14]) {
-      const button = new THREE.Mesh(new THREE.SphereGeometry(0.02, 16, 12), gold);
-      button.position.set(x, y, 0.088);
-      cushion.add(button);
-    }
-  }
-
-  // arms with gold caps
+  // arms
   for (const side of [-1, 1]) {
-    const arm = box(0.2, 0.46, 0.92, 0.09, velvet);
-    arm.position.set(side * 0.58, 0.86, 0);
-    const cap = box(0.215, 0.025, 0.93, 0.01, gold, 3);
-    cap.position.set(side * 0.58, 1.095, 0);
-    chair.add(arm, cap);
+    const arm = box(0.16, 0.34, 0.86, 0.07, fabric);
+    arm.position.set(side * 0.55, 0.8, 0);
+    chair.add(arm);
   }
 
-  // four tapered gold legs, splayed a little
+  // a slim wooden frame under the seat joins the legs
+  for (const side of [-1, 1]) {
+    const rail = box(0.045, 0.05, 0.78, 0.015, walnut);
+    rail.position.set(side * 0.47, 0.42, 0);
+    chair.add(rail);
+  }
+
+  // four tapered walnut legs, splayed a little, each with a brass foot
   for (const sx of [-1, 1]) {
     for (const sz of [-1, 1]) {
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.022, 0.36, 24), gold);
-      leg.position.set(sx * 0.46, 0.18, sz * 0.4);
-      leg.rotation.z = sx * 0.1;
-      leg.rotation.x = -sz * 0.1;
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.02, 0.42, 24), walnut);
+      leg.position.set(sx * 0.47, 0.21, sz * 0.36);
+      leg.rotation.z = sx * 0.07;
+      leg.rotation.x = -sz * 0.07;
       leg.castShadow = true;
-      chair.add(leg);
+      const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.018, 20), brass);
+      foot.position.set(sx * 0.47 + sx * 0.0145, 0.009, sz * 0.36 - sz * 0.0145);
+      chair.add(leg, foot);
     }
   }
 
-  // a gold throw pillow
-  const throwPillow = box(0.38, 0.38, 0.12, 0.06, pillow);
-  throwPillow.position.set(-0.27, 1.0, 0.12);
-  throwPillow.rotation.set(0.12, 0.45, 0.18);
+  // one cushion for a bit of colour
+  const pillow = box(0.34, 0.34, 0.1, 0.06, cushion);
+  pillow.position.set(-0.26, 0.98, 0.1);
+  pillow.rotation.set(0.1, 0.4, 0.16);
 
-  chair.add(base, trim, seat, back, cushion, throwPillow);
+  chair.add(base, seat, back, backCushion, pillow);
   return chair;
 }
 
@@ -143,7 +123,7 @@ export default function HeroScene({ onReady, onFail }: HeroSceneProps) {
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.05;
+    renderer.toneMappingExposure = 1.0;
     renderer.setClearColor(0x000000, 0);
     const canvas = renderer.domElement;
     canvas.style.display = 'block';
@@ -151,21 +131,20 @@ export default function HeroScene({ onReady, onFail }: HeroSceneProps) {
     canvas.style.height = '100%';
     host.appendChild(canvas);
 
-    // ------------------------------------------------------------ scene
+    // ------------------------------------------------------------ scene: soft studio light, no decoration
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 60);
+    const camera = new THREE.PerspectiveCamera(26, 1, 0.1, 80);
 
-    // reflections for the gold come from a plain studio room (no image files needed)
     const pmrem = new THREE.PMREMGenerator(renderer);
     const environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     scene.environment = environment;
-    scene.environmentIntensity = 0.55;
+    scene.environmentIntensity = 0.85;
 
-    scene.add(new THREE.AmbientLight(0xffffff, 0.18));
-    const key = new THREE.DirectionalLight(0xfff0d4, 2.4);
-    key.position.set(3, 5, 4);
+    scene.add(new THREE.AmbientLight(0xffffff, 0.35));
+    const key = new THREE.DirectionalLight(0xfff3e2, 2.0);
+    key.position.set(2.5, 5, 3.5);
     key.castShadow = true;
-    key.shadow.mapSize.set(1024, 1024);
+    key.shadow.mapSize.set(2048, 2048);
     key.shadow.camera.left = -3;
     key.shadow.camera.right = 3;
     key.shadow.camera.top = 3;
@@ -175,100 +154,52 @@ export default function HeroScene({ onReady, onFail }: HeroSceneProps) {
     key.shadow.bias = -0.0004;
     key.shadow.normalBias = 0.02;
     scene.add(key);
-    const rim = new THREE.DirectionalLight(GOLD, 2.6);
-    rim.position.set(-4, 3, -3);
-    scene.add(rim);
+    const fill = new THREE.DirectionalLight(0xe8eefc, 0.6);
+    fill.position.set(-4, 2, 2);
+    scene.add(fill);
 
-    const chair = buildChair();
-    const stage = new THREE.Group(); // moves and turns as one piece
-    stage.add(chair);
+    const stage = new THREE.Group();
+    stage.add(buildChair());
     scene.add(stage);
 
-    // floor: only the shadow is visible, plus a warm gold glow and two thin rings
-    const floor = new THREE.Mesh(new THREE.CircleGeometry(7, 64), new THREE.ShadowMaterial({ opacity: 0.5 }));
+    // the floor is invisible; it only catches a soft shadow
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(8, 64), new THREE.ShadowMaterial({ opacity: 0.18 }));
     floor.rotation.x = -Math.PI / 2;
     floor.receiveShadow = true;
     stage.add(floor);
 
-    const glow = glowTexture();
-    const floorGlow = new THREE.Mesh(
-      new THREE.CircleGeometry(2.1, 64),
-      new THREE.MeshBasicMaterial({ map: glow, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending }),
+    const blobTexture = contactShadowTexture();
+    const blob = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.6, 1.9),
+      new THREE.MeshBasicMaterial({ map: blobTexture, transparent: true, depthWrite: false, opacity: 0.7 }),
     );
-    floorGlow.rotation.x = -Math.PI / 2;
-    floorGlow.position.y = 0.004;
-    stage.add(floorGlow);
+    blob.rotation.x = -Math.PI / 2;
+    blob.position.y = 0.002;
+    stage.add(blob);
 
-    const ringMaterial = new THREE.MeshBasicMaterial({ color: GOLD, transparent: true, opacity: 0.8 });
-    const ringFine = new THREE.MeshBasicMaterial({ color: GOLD, transparent: true, opacity: 0.35 });
-    const ringNear = new THREE.Mesh(new THREE.TorusGeometry(1.35, 0.01, 12, 180), ringMaterial);
-    const ringFar = new THREE.Mesh(new THREE.TorusGeometry(1.8, 0.006, 12, 180), ringFine);
-    for (const ring of [ringNear, ringFar]) {
-      ring.rotation.x = Math.PI / 2;
-      ring.position.y = 0.006;
-      stage.add(ring);
-    }
-
-    // tall halo rings behind the chair
-    const halo = new THREE.Group();
-    const haloA = new THREE.Mesh(new THREE.TorusGeometry(1.55, 0.007, 12, 220), ringFine);
-    const haloB = new THREE.Mesh(new THREE.TorusGeometry(1.2, 0.005, 12, 220), ringFine);
-    haloB.rotation.x = 0.5;
-    halo.add(haloA, haloB);
-    halo.position.set(0, 1.05, -0.9);
-    stage.add(halo);
-
-    // floating gold dust
-    const dustCount = smallScreen ? 150 : 360;
-    const dustPositions = new Float32Array(dustCount * 3);
-    const dustSpeed = new Float32Array(dustCount);
-    for (let i = 0; i < dustCount; i += 1) {
-      dustPositions[i * 3] = (Math.random() - 0.5) * 9;
-      dustPositions[i * 3 + 1] = Math.random() * 4.5;
-      dustPositions[i * 3 + 2] = (Math.random() - 0.5) * 6;
-      dustSpeed[i] = 0.05 + Math.random() * 0.14;
-    }
-    const dustGeometry = new THREE.BufferGeometry();
-    dustGeometry.setAttribute('position', new THREE.BufferAttribute(dustPositions, 3));
-    const dust = new THREE.Points(
-      dustGeometry,
-      new THREE.PointsMaterial({
-        map: glow,
-        size: 0.11,
-        transparent: true,
-        opacity: 0.85,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-        sizeAttenuation: true,
-        color: 0xf0c868,
-      }),
-    );
-    scene.add(dust);
-
-    // ------------------------------------------------------------ layout (wide screens put the chair on the right)
+    // ------------------------------------------------------------ layout: the camera stays well back, so the chair is calm, not huge
     let anchorX = 0;
     let anchorY = 0;
     let baseScale = 1;
-    let cameraX = 0;
     const layout = () => {
       const width = host.clientWidth || 1;
       const height = host.clientHeight || 1;
       renderer.setSize(width, height, false);
       camera.aspect = width / height;
       const wide = camera.aspect > 1.15;
-      camera.fov = wide ? 32 : 40;
-      cameraX = 0;
-      camera.position.set(0, wide ? 1.35 : 1.55, wide ? 5.4 : 6.6);
-      anchorX = wide ? 1.25 : 0;
-      anchorY = wide ? 0 : -0.55;
-      baseScale = wide ? 1.12 : 0.95;
+      camera.fov = wide ? 26 : 30;
+      camera.position.set(0, wide ? 1.7 : 1.9, wide ? 10 : 12);
+      camera.lookAt(0, 0.7, 0);
+      anchorX = wide ? 1.9 : 0;
+      anchorY = wide ? -0.35 : -1.55;
+      baseScale = wide ? 1.0 : 0.95;
       camera.updateProjectionMatrix();
     };
     layout();
     const resizer = new ResizeObserver(layout);
     resizer.observe(host);
 
-    // ------------------------------------------------------------ interaction
+    // ------------------------------------------------------------ interaction: only a gentle lean toward the cursor
     const pointer = { x: 0, y: 0 };
     const target = { x: 0, y: 0 };
     const onPointerMove = (event: PointerEvent) => {
@@ -277,7 +208,6 @@ export default function HeroScene({ onReady, onFail }: HeroSceneProps) {
     };
     window.addEventListener('pointermove', onPointerMove, { passive: true });
 
-    // draw only while the hero is on screen and the tab is open
     let visible = true;
     const watcher = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
@@ -290,40 +220,27 @@ export default function HeroScene({ onReady, onFail }: HeroSceneProps) {
     let elapsed = 0;
     let intro = reduceMotion ? 1 : 0;
     let announced = false;
-    const lookAt = new THREE.Vector3(0, 0.8, 0);
 
     const draw = (now: number) => {
       frame = requestAnimationFrame(draw);
       const dt = Math.min((now - last) / 1000, 0.05);
       last = now;
-      if (!visible || document.hidden) return;
+      const scroll = window.scrollY / Math.max(1, host.clientHeight);
+      // nothing to draw when the hero is hidden, the tab is closed, or the page content has covered it
+      if (!visible || document.hidden || scroll >= 1.02) return;
       elapsed += dt;
 
-      intro = Math.min(1, intro + dt / 2.4);
+      intro = Math.min(1, intro + dt / 1.8);
       const e = easeOutCubic(intro);
-      pointer.x += (target.x - pointer.x) * 0.05;
-      pointer.y += (target.y - pointer.y) * 0.05;
-      const scroll = Math.min(1, window.scrollY / Math.max(1, host.clientHeight));
+      pointer.x += (target.x - pointer.x) * 0.04;
+      pointer.y += (target.y - pointer.y) * 0.04;
 
-      stage.position.set(anchorX, anchorY - scroll * 0.5, 0);
-      stage.scale.setScalar(baseScale * (0.86 + 0.14 * e) * (1 - scroll * 0.18));
-      stage.rotation.y = 0.55 + (reduceMotion ? 0 : elapsed * 0.16) + pointer.x * 0.45 + scroll * 1.3 - (1 - e) * 2.6;
-      stage.rotation.x = pointer.y * 0.05;
-      halo.rotation.z = reduceMotion ? 0 : elapsed * 0.07;
-      ringMaterial.opacity = 0.6 + Math.sin(elapsed * 1.6) * 0.2;
-
-      camera.position.x = cameraX + pointer.x * 0.35;
-      camera.lookAt(lookAt);
-
-      if (!reduceMotion) {
-        for (let i = 0; i < dustCount; i += 1) {
-          let y = dustPositions[i * 3 + 1] + dustSpeed[i] * dt;
-          if (y > 4.5) y = 0;
-          dustPositions[i * 3 + 1] = y;
-          dustPositions[i * 3] += Math.sin(elapsed * 0.4 + i) * 0.0006;
-        }
-        dustGeometry.attributes.position.needsUpdate = true;
-      }
+      stage.position.set(anchorX, anchorY, 0);
+      stage.scale.setScalar(baseScale * (0.92 + 0.08 * e));
+      // a slow, small sway (not a full spin), so the chair feels placed, not performing
+      const sway = reduceMotion ? 0 : Math.sin(elapsed * 0.35) * 0.16;
+      stage.rotation.y = 0.5 + sway + pointer.x * 0.1 + scroll * 0.45 - (1 - e) * 0.5;
+      stage.rotation.x = pointer.y * 0.015;
 
       renderer.render(scene, camera);
       if (!announced) {
@@ -340,7 +257,6 @@ export default function HeroScene({ onReady, onFail }: HeroSceneProps) {
     };
     canvas.addEventListener('webglcontextlost', onContextLost);
 
-    // ------------------------------------------------------------ clean up everything we created
     return () => {
       cancelAnimationFrame(frame);
       resizer.disconnect();
@@ -348,13 +264,13 @@ export default function HeroScene({ onReady, onFail }: HeroSceneProps) {
       window.removeEventListener('pointermove', onPointerMove);
       canvas.removeEventListener('webglcontextlost', onContextLost);
       scene.traverse((object) => {
-        if (object instanceof THREE.Mesh || object instanceof THREE.Points) {
+        if (object instanceof THREE.Mesh) {
           object.geometry.dispose();
           const materials = Array.isArray(object.material) ? object.material : [object.material];
           for (const material of materials) material.dispose();
         }
       });
-      glow.dispose();
+      blobTexture.dispose();
       environment.dispose();
       pmrem.dispose();
       renderer.dispose();

@@ -5,8 +5,8 @@ import { telHref } from '../lib/format';
 
 const LINKS = [
   { href: '#collections', label: 'Collections' },
-  { href: '#craft', label: 'Our craft' },
-  { href: '#process', label: 'The journey' },
+  { href: '#journey', label: 'Our journey' },
+  { href: '#about', label: 'About us' },
   { href: '#showrooms', label: 'Showrooms' },
   { href: '#contact', label: 'Contact' },
 ];
@@ -16,19 +16,22 @@ export default function Footer() {
   const socials = Object.entries(site.social).filter((entry): entry is [string, string] => Boolean(entry[1]));
 
   return (
-    <footer className="relative border-t border-white/5 bg-ink-950 pb-10 pt-20">
-      <div className="mx-auto grid max-w-7xl gap-12 px-5 sm:px-8 md:grid-cols-[1.4fr_1fr_1fr]">
+    <footer className="bg-sand pb-8 pt-16">
+      <div className="wrap grid gap-10 md:grid-cols-[1.4fr_1fr_1fr]">
         <div>
-          <img src="/logo.png" alt="Gorgeous Furniture" className="h-14 w-auto" />
-          <p className="mt-5 max-w-xs leading-relaxed text-zinc-500">Furniture built by hand in our own workshop in {site.city}, with gold in the details.</p>
+          <div className="flex items-center gap-3">
+            <img src="/logo.png" alt="" className="h-11 w-11 object-contain" />
+            <span className="font-display text-2xl font-medium text-charcoal">Gorgeous Furniture</span>
+          </div>
+          <p className="mt-4 max-w-xs text-[14px] leading-relaxed text-muted">Furniture made in our own workshop and shown in our showrooms.</p>
         </div>
 
         <nav aria-label="Footer">
-          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-gold-400">Explore</p>
-          <ul className="mt-5 space-y-3">
+          <p className="eyebrow">Explore</p>
+          <ul className="mt-4 space-y-2.5">
             {LINKS.map((link) => (
               <li key={link.href}>
-                <a href={link.href} className="text-zinc-400 transition hover:text-white">
+                <a href={link.href} className="text-[14px] text-muted transition hover:text-charcoal">
                   {link.label}
                 </a>
               </li>
@@ -37,18 +40,18 @@ export default function Footer() {
         </nav>
 
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-gold-400">Follow and call</p>
-          <ul className="mt-5 space-y-3">
+          <p className="eyebrow">Get in touch</p>
+          <ul className="mt-4 space-y-2.5">
             {phone && (
               <li>
-                <a href={telHref(phone)} className="text-zinc-400 transition hover:text-white">
+                <a href={telHref(phone)} className="text-[14px] text-muted transition hover:text-charcoal">
                   {phone}
                 </a>
               </li>
             )}
             {socials.map(([name, url]) => (
               <li key={name}>
-                <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 capitalize text-zinc-400 transition hover:text-white">
+                <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[14px] capitalize text-muted transition hover:text-charcoal">
                   {name} <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </a>
               </li>
@@ -57,9 +60,9 @@ export default function Footer() {
         </div>
       </div>
 
-      <div className="mx-auto mt-16 flex max-w-7xl flex-wrap items-center justify-between gap-4 border-t border-white/5 px-5 pt-8 text-xs text-zinc-600 sm:px-8">
+      <div className="wrap mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-charcoal/10 pt-6 text-xs text-muted">
         <p>© {new Date().getFullYear()} Gorgeous Furniture. All rights reserved.</p>
-        <a href="#top" className="inline-flex items-center gap-2 transition hover:text-gold-300">
+        <a href="#top" className="inline-flex items-center gap-1.5 transition hover:text-charcoal">
           Back to top <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
         </a>
       </div>

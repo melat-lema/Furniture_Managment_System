@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { publicApi } from '../lib/api';
 import { site as config } from '../lib/config';
-import { DEMO_SITE } from '../lib/fallback';
+import { DEMO_SITE, EMPTY_SITE } from '../lib/fallback';
 import type { SiteData } from '../lib/types';
 
 interface SiteState {
@@ -18,8 +18,8 @@ interface SiteState {
 const SiteContext = createContext<SiteState | null>(null);
 
 export function SiteProvider({ children }: { children: ReactNode }) {
-  const [data, setData] = useState<SiteData>(DEMO_SITE);
-  const [isDemo, setIsDemo] = useState(true);
+  const [data, setData] = useState<SiteData>(import.meta.env.DEV ? DEMO_SITE : EMPTY_SITE);
+  const [isDemo, setIsDemo] = useState(import.meta.env.DEV);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -32,7 +32,7 @@ export function SiteProvider({ children }: { children: ReactNode }) {
         setIsDemo(false);
       })
       .catch(() => {
-        if (!cancelled) setIsDemo(true); // keep the demo content
+        if (!cancelled) setIsDemo(import.meta.env.DEV); // demo content only while developing
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
