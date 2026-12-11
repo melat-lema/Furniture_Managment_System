@@ -1,4 +1,6 @@
-import { ArrowUp, ArrowUpRight } from 'lucide-react';
+import { ArrowUp, Mail, MessageCircle, Phone } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { InstagramIcon, TelegramIcon, TikTokIcon } from '../components/ui/SocialIcons';
 import { useSite } from '../hooks/useSite';
 import { site } from '../lib/config';
 import { telHref } from '../lib/format';
@@ -11,10 +13,26 @@ const LINKS = [
   { href: '#contact', label: 'Contact' },
 ];
 
-export default function Footer() {
-  const { phone } = useSite();
-  const socials = Object.entries(site.social).filter((entry): entry is [string, string] => Boolean(entry[1]));
+/** One contact line: a small icon and the text, as a link. */
+function ContactLine({ href, icon, children, external = false }: { href: string; icon: ReactNode; children: ReactNode; external?: boolean }) {
+  return (
+    <li>
+      <a href={href} {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})} className="inline-flex items-center gap-2.5 text-[14px] text-muted transition hover:text-charcoal">
+        <span className="text-wood-500">{icon}</span>
+        {children}
+      </a>
+    </li>
+  );
+}
 
+export default function Footer() {
+  const { phone, whatsapp } = useSite();
+const socials = [
+  { name: 'Telegram', url: site.social.telegram, icon: <TelegramIcon /> },
+  { name: 'Instagram', url: site.social.instagram, icon: <InstagramIcon /> },
+  { name: 'TikTok', url: site.social.tiktok, icon: <TikTokIcon /> },
+].flatMap((social) => social.url ? [{ name: social.name, url: social.url, icon: social.icon }] : []); const hasContact = Boolean(phone || site.email || whatsapp);
+console.log('Social URLs:', site.social);
   return (
     <footer className="bg-sand pb-8 pt-16">
       <div className="wrap grid gap-10 md:grid-cols-[1.4fr_1fr_1fr]">
@@ -41,22 +59,45 @@ export default function Footer() {
 
         <div>
           <p className="eyebrow">Get in touch</p>
-          <ul className="mt-4 space-y-2.5">
-            {phone && (
-              <li>
-                <a href={telHref(phone)} className="text-[14px] text-muted transition hover:text-charcoal">
+
+          {hasContact && (
+            <ul className="mt-4 space-y-2.5">
+              {phone && (
+                <ContactLine href={telHref(phone)} icon={<Phone className="h-4 w-4" aria-hidden="true" />}>
                   {phone}
-                </a>
-              </li>
-            )}
-            {socials.map(([name, url]) => (
-              <li key={name}>
-                <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[14px] capitalize text-muted transition hover:text-charcoal">
-                  {name} <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </a>
-              </li>
-            ))}
-          </ul>
+                </ContactLine>
+              )}
+              {site.email && (
+                <ContactLine href={`mailto:${site.email}`} icon={<Mail className="h-4 w-4" aria-hidden="true" />}>
+                  {site.email}
+                </ContactLine>
+              )}
+              {whatsapp && (
+                <ContactLine href={`https://wa.me/${whatsapp}`} external icon={<MessageCircle className="h-4 w-4" aria-hidden="true" />}>
+                  Chat on WhatsApp
+                </ContactLine>
+              )}
+            </ul>
+          )}
+
+          {socials.length > 0 && (
+            <ul className={`flex gap-3 ${hasContact ? 'mt-5' : 'mt-4'}`} aria-label="Social media">
+              {socials.map((social) => (
+                <li key={social.name}>
+                  <a
+                    href={social.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={social.name}
+                    title={social.name}
+                    className="flex h-10 w-10 items-center justify-center rounded-full border border-charcoal/15 text-charcoal transition hover:border-charcoal hover:bg-charcoal hover:text-white"
+                  >
+                    {social.icon}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </div>
 

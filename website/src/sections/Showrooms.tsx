@@ -62,9 +62,17 @@ export default function Showrooms() {
                         <MapPin className="h-[18px] w-[18px]" aria-hidden="true" />
                       </span>
                       <h3 className="h3 mt-5">{showroom.name}</h3>
-                      <p className="mt-1.5 min-h-12 text-[14px] leading-relaxed text-muted">{showroom.address ?? 'Please call us for the address.'}</p>
+                      <p className="mt-1.5 text-[14px] leading-relaxed text-muted">{showroom.address ?? 'Please call us for the address.'}</p>
+                      {showroom.phone && (
+                        <p className="mt-3">
+                          <a href={telHref(showroom.phone)} className="inline-flex items-center gap-2 text-[14px] font-medium text-charcoal transition hover:text-wood-600">
+                            <Phone className="h-3.5 w-3.5 text-wood-500" aria-hidden="true" />
+                            {showroom.phone}
+                          </a>
+                        </p>
+                      )}
 
-                      <div className="mt-6 flex flex-wrap gap-2.5">
+                      <div className="mt-6">
                         <LinkButton
                           href={mapsHref(`${showroom.name} ${showroom.address ?? ''} ${site.city ?? ''}`.trim())}
                           target="_blank"
@@ -72,13 +80,8 @@ export default function Showrooms() {
                           className="px-5! py-2.5!"
                           icon={<Navigation className="h-3.5 w-3.5" aria-hidden="true" />}
                         >
-                          Directions
+                          Get directions
                         </LinkButton>
-                        {showroom.phone && (
-                          <LinkButton href={telHref(showroom.phone)} variant="outline" className="px-5! py-2.5!" icon={<Phone className="h-3.5 w-3.5" aria-hidden="true" />}>
-                            Call
-                          </LinkButton>
-                        )}
                       </div>
                     </div>
                   </article>

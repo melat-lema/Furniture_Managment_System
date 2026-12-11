@@ -4,6 +4,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { company, type Photo } from '../content/company';
 import { PhotoPlaceholder } from '../components/ui/Placeholders';
 
+
 interface Step {
   key: keyof typeof company.journey;
   icon: LucideIcon;
@@ -18,7 +19,7 @@ const STEPS: Step[] = [
   { key: 'workshop', icon: Hammer, title: 'Made in our workshop', text: 'Every piece starts in our own workshop, where our team builds it.', file: 'journey-workshop.jpg', label: 'Photo of the workshop' },
   { key: 'store', icon: Warehouse, title: 'Kept in our store', text: 'Finished pieces are kept in our store until a showroom needs them.', file: 'journey-store.jpg', label: 'Photo of the store' },
   { key: 'showroom', icon: Store, title: 'Shown in our showrooms', text: 'At the showroom you can see a piece in person, sit in it and ask our team about it.', file: 'journey-showroom.jpg', label: 'Photo of a showroom' },
-  { key: 'home', icon: Sofa, title: 'Chosen with our team', text: 'Pay at the showroom by cash, bank transfer, Telebirr or CBE Birr. You always receive a receipt.', file: 'journey-home.jpg', label: 'Photo of a finished piece' },
+  { key: 'home', icon: Sofa, title: 'Quality you can trust', text: 'We stand behind every piece we make, offering a guarantee you can rely on.', file: 'journey-home.jpg', label: 'Photo of a finished piece' },
 ];
 
 const SIZE = 1 / STEPS.length; // each step owns an equal slice of the scroll

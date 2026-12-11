@@ -35,31 +35,72 @@ export interface Principle {
 
 export const company = {
   // --------------------------------------------------------------------------------- the story
-  story: {
-    /** One string per paragraph: how the company started, who started it, how it grew. */
-    paragraphs: [] as string[],
-    /** A photo for the story: the founders, the first workshop, an old picture... */
-    photo: null as Photo | null,
+story: {
+  paragraphs: [
+    "Gorgeous Furniture started with humble beginnings. The founders made pillows by hand, sewing them themselves and selling them on the streets. With hard work, determination, and a vision for something bigger, that small beginning grew into a structured company with nearly 200 employees and a growing community of satisfied customers.",
+
+    "Today, the journey extends beyond furniture, with the establishment of Gorgeous Restaurant as a second business. What began with a simple sewing machine has grown into a story of ambition, growth, and the belief that great things start small."
+  ],
+photo: {
+  src: '/about/story.jpg',
+  alt: 'The founders and the journey of Gorgeous Furniture',
+},
+},
+
+
+  leaders: [
+  {
+    name: 'Eshete Kebede',
+    role: 'Founder & Owner',
+    bio: 'Eshete Kebede is the founder of Gorgeous Furniture, a business built on vision, determination, and a passion for quality craftsmanship. His entrepreneurial journey began with humble beginnings, making and selling handmade pillows on the streets. Through hard work and persistence, he transformed that small venture into a structured furniture company with nearly 200 employees. Today, Gorgeous Furniture serves customers across Ethiopia, offering quality furniture for homes, offices, and commercial spaces. His vision and ambition have also extended beyond furniture, leading to the establishment of Gorgeous Restaurant.',
+    photo: {
+      src: '/about/leader-1.png',
+      alt: 'Eshete Kebede, Founder and Owner of Gorgeous Furniture',
+    },
   },
+],
 
-  // ------------------------------------------------------------------ owners and leadership
-  /** One entry per person. Use real names and roles only. */
-  leaders: [] as Person[],
 
-  // --------------------------------------------------------------------- vision and values
-  /** One or two sentences: where the company wants to go. */
-  vision: null as string | null,
-  /** The values the company lives by, each with a short explanation. */
-  values: [] as Principle[],
+vision: 'To lead Ethiopia’s furniture industry through quality, style, and customer satisfaction.',
 
-  // --------------------------------------------------------------------------- how we work
-  // These three statements are true for the business as it is set up (one workshop, one store, several showrooms).
-  // Edit the wording if you like.
-  approach: [
-    { title: 'Made in our own workshop', text: 'Our furniture is made in our own workshop, by the people who work for us.' },
-    { title: 'Kept in our store', text: 'Finished pieces are kept in our store until they are ready for a showroom.' },
-    { title: 'Seen in our showrooms', text: 'You can see and try our pieces in person at a showroom before you decide.' },
-  ] as Principle[],
+values: [
+  {
+    title: 'Quality',
+    text: 'We create durable furniture with excellent craftsmanship.',
+  },
+  {
+    title: 'Customer Focus',
+    text: 'Our customers’ satisfaction comes first.',
+  },
+  {
+    title: 'Integrity',
+    text: 'We build trust through honesty and reliability.',
+  },
+  {
+    title: 'Innovation',
+    text: 'We embrace new ideas and better designs.',
+  },
+  {
+    title: 'Teamwork',
+    text: 'We grow through collaboration and dedication.',
+  },
+] as Principle[],
+
+approach: [
+  {
+    title: 'Home Furniture',
+    text: 'Stylish, comfortable furniture for modern homes.',
+  },
+  {
+    title: 'Office Furniture',
+    text: 'Functional furniture for productive workspaces.',
+  },
+  {
+    title: 'Commercial Furniture',
+    text: 'Quality furniture for business environments.',
+  },
+] as Principle[],
+
 
   // ------------------------------------------------------------------------------- photos
   /** Photos of the workshop, the store, the showrooms, the team at work. Up to 6 are shown. */
@@ -73,18 +114,52 @@ export const company = {
       'It is our way of saying thank you to the people in our workshop, our store and our showrooms, whose work stands behind every piece we make.',
     ],
     /** For example 'December 2025'. Leave null until you have it. */
-    when: null as string | null,
+    when: 'August 22, 2026' as string | null,
     /** For example the name of the venue. Leave null until you have it. */
-    where: null as string | null,
+    where: 'At our workshop' as string | null,
     /** Photos of the program. 3 to 6 work best. */
-    photos: [] as Photo[],
+     photos: [
+    {
+      src: '/about/year-end-1.jpg',
+      alt: 'Gorgeous Furniture year-end celebration',
+      caption: 'Celebrating our journey together',
+    },
+    {
+      src: '/about/year-end-2.jpg',
+      alt: 'Team members at the year-end program',
+    },
+    {
+      src: '/about/year-end-3.jpg',
+      alt: 'Gorgeous Furniture team celebration',
+    },
+    {
+      src: '/about/year-end-4.jpg',
+      alt: 'Employees celebrating together',
+    },
+    {
+      src: '/about/year-end-2.jpg',
+      alt: 'Memories from the year-end program',
+    },
+  ],
   },
 
   // ---------------------------------------------- the four photos of the scrolling "journey"
-  journey: {
-    workshop: null as Photo | null,
-    store: null as Photo | null,
-    showroom: null as Photo | null,
-    home: null as Photo | null,
+ journey: {
+  workshop: {
+    src: '/about/journey-workshop.jpg',
+    alt: 'Furniture being made in our workshop',
   },
+  store: {
+    src: '/about/journey-store.jpg',
+    alt: 'Finished furniture stored before distribution',
+  },
+  showroom: {
+    src: '/about/journey-showroom.jpg',
+    alt: 'Furniture displayed in our showroom',
+  },
+  home: {
+    src: '/about/journey-home.jpg',
+    alt: 'Finished furniture in a home setting',
+  },
+},
 };

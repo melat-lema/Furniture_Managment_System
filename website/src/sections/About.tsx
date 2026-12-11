@@ -12,20 +12,53 @@ const WORKPLACE_SLOTS: Slot[] = [
   { label: 'A finished piece', file: 'piece-1.jpg', className: 'col-span-3 row-span-2 md:col-span-3' },
 ];
 
+
 function LeaderCard({ person, index }: { person: Person; index: number }) {
   return (
     <Reveal delay={index * 0.08}>
-      <article>
+      <article className="grid items-center gap-8 md:grid-cols-[320px_minmax(0,1fr)] md:gap-14 lg:gap-20">
+
+        {/* Founder portrait */}
         <div className="aspect-[4/5] overflow-hidden rounded-2xl bg-cream">
-          {person.photo ? <img src={person.photo.src} alt={person.photo.alt} loading="lazy" className="h-full w-full object-cover" /> : <PhotoPlaceholder label={`Portrait of ${person.name}`} file={`leader-${index + 1}.jpg`} />}
+          {person.photo ? (
+            <img
+              src={person.photo.src}
+              alt={person.photo.alt}
+              loading="lazy"
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            <PhotoPlaceholder
+              label={`Portrait of ${person.name}`}
+              file={`leader-${index + 1}.jpg`}
+            />
+          )}
         </div>
-        <h4 className="h3 mt-4">{person.name}</h4>
-        <p className="mt-0.5 text-[11px] font-medium uppercase tracking-[0.18em] text-wood-500">{person.role}</p>
-        {person.bio && <p className="lead mt-3 text-[15px]">{person.bio}</p>}
+
+        {/* Founder information */}
+        <div className="py-6">
+          <p className="eyebrow mb-5">The visionary</p>
+
+          <h4 className="font-display text-4xl md:text-5xl text-charcoal">
+            {person.name}
+          </h4>
+
+          <p className="mt-3 text-[11px] font-medium uppercase tracking-[0.18em] text-wood-500">
+            {person.role}
+          </p>
+
+          {person.bio && (
+            <p className="lead mt-7 max-w-2xl text-[16px] leading-relaxed">
+              {person.bio}
+            </p>
+          )}
+        </div>
+
       </article>
     </Reveal>
   );
 }
+
 
 export default function About() {
   const { story, leaders, vision, values, approach, workplace } = company;
@@ -73,7 +106,7 @@ export default function About() {
             <h3 className="h2 mt-4 max-w-md">The people who lead the company.</h3>
           </Reveal>
 
-          <div className="mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-10 space-y-12">
             {leaders.length > 0 ? (
               leaders.map((person, index) => <LeaderCard key={person.name} person={person} index={index} />)
             ) : (
@@ -114,7 +147,7 @@ export default function About() {
             </div>
 
             <div>
-              <p className="eyebrow">How we work</p>
+              <p className="eyebrow">Our Services</p>
               <ul className="mt-5 space-y-4">
                 {approach.map((item) => (
                   <li key={item.title}>
@@ -128,7 +161,7 @@ export default function About() {
         </Reveal>
 
         {/* ---------------------------------------------------------- photos */}
-        <div className="mt-20 md:mt-28">
+        {/* <div className="mt-20 md:mt-28">
           <Reveal>
             <p className="eyebrow">Inside the company</p>
             <h3 className="h2 mt-4 max-w-md">Our workshop, our store and our showrooms.</h3>
@@ -136,7 +169,7 @@ export default function About() {
           <div className="mt-10">
             <Gallery photos={workplace} slots={WORKPLACE_SLOTS} />
           </div>
-        </div>
+        </div> */}
       </div>
     </section>
   );
