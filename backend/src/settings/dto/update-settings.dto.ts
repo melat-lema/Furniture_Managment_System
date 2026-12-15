@@ -36,4 +36,11 @@ export class UpdateSettingsDto {
   @Min(0, { message: 'Use 0 or more hours.' })
   @Max(720, { message: 'Use 720 hours (30 days) at most.' })
   sale_void_window_hours?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt({ message: 'Enter 0 or 1.' })
+  @Min(0, { message: 'Enter 0 or 1.' })
+  @Max(1, { message: 'Enter 0 or 1.' })
+  require_cash_receipt?: number;
 }

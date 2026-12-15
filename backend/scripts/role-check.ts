@@ -72,11 +72,7 @@ async function callForm(
 ): Promise<ApiResponse> {
   const form = new FormData();
   for (const [key, value] of Object.entries(fields)) form.append(key, value);
-  if (file) {
-    const bytes = new Uint8Array(file.bytes.byteLength);
-    bytes.set(file.bytes);
-    form.append('receipt', new Blob([bytes.buffer], { type: file.type }), file.name);
-  }
+  if (file) form.append('receipt', new Blob([file.bytes], { type: file.type }), file.name);
 
   const response = await fetch(`${API}${path}`, { method: 'POST', headers: { Authorization: `Bearer ${who.token}` }, body: form });
   const text = await response.text();
@@ -105,6 +101,7 @@ const TINY_PNG = Uint8Array.from(
 /** The discount limit before this test changed it, so it can be put back. */
 let discountToRestore: number | null = null;
 let voidWindowToRestore: number | null = null;
+let cashReceiptToRestore: number | null = null;
 
 function record(name: string, ok: boolean, detail = ''): void {
   results.push({ name, ok, detail });
@@ -661,6 +658,24 @@ async function run(): Promise<void> {
   expectStatus('A very long chat message is rejected', await call(null, 'POST', '/public/chat', { message: 'x'.repeat(501) }), 400, 'VALIDATION_ERROR');
   expectStatus('Staff data stays private: no login, no stock', await call(null, 'GET', '/stock'), 401);
 
+  // ---- receipts: optional for cash by default, and the owner can require them for cash too
+  const rulesNow = await call(showroomAcc, 'GET', '/settings/rules');
+  expectStatus('SHOWROOM: can read the payment rules', rulesNow, 200);
+  record('...a cash receipt is optional by default', rulesNow.body?.requireCashReceipt === false, JSON.stringify(rulesNow.body));
+  expectStatus('STORE_MANAGER: cannot read the payment rules', await call(storeMgr, 'GET', '/settings/rules'), 403, 'FORBIDDEN_ROLE');
+  const cashTarget: string = carlSale.body?.id;
+  expectStatus('Cash without a receipt is accepted by default', await callForm(showroomAcc, `/sales/${cashTarget}/payments`, { amount: '100', method: 'CASH' }), 201);
+  const settingsForCash = await call(owner, 'GET', '/settings');
+  const currentCash = (settingsForCash.body ?? []).find((row: { key: string }) => row.key === 'require_cash_receipt')?.value;
+  cashReceiptToRestore = typeof currentCash === 'number' ? currentCash : 0;
+  expectStatus('OWNER: can require a receipt for cash too', await call(owner, 'PATCH', '/settings', { require_cash_receipt: 1 }), 200);
+  const rulesOn = await call(showroomAcc, 'GET', '/settings/rules');
+  record('...the showroom sees the new rule', rulesOn.body?.requireCashReceipt === true, JSON.stringify(rulesOn.body));
+  expectStatus('Then cash without a receipt is refused', await callForm(showroomAcc, `/sales/${cashTarget}/payments`, { amount: '100', method: 'CASH' }), 409, 'RECEIPT_REQUIRED');
+  expectStatus('A setting of 2 is rejected', await call(owner, 'PATCH', '/settings', { require_cash_receipt: 2 }), 400, 'VALIDATION_ERROR');
+  expectStatus('OWNER: puts the cash rule back', await call(owner, 'PATCH', '/settings', { require_cash_receipt: cashReceiptToRestore }), 200);
+  cashReceiptToRestore = null;
+
   // ---- accounts: protection and instant sign-out
   expectStatus('OWNER cannot deactivate their own account', await call(owner, 'PATCH', `/users/${owner.id}/active`, { isActive: false }), 409, 'CANNOT_MODIFY_SELF');
   expectStatus('OWNER can deactivate the showroom account', await call(owner, 'PATCH', `/users/${showroomAcc.id}/active`, { isActive: false }), 200);
@@ -674,11 +689,12 @@ async function main(): Promise<void> {
   } catch (error) {
     crashed = error;
   } finally {
-    if ((discountToRestore !== null || voidWindowToRestore !== null) && accounts.OWNER?.token) {
+    if ((discountToRestore !== null || voidWindowToRestore !== null || cashReceiptToRestore !== null) && accounts.OWNER?.token) {
       try {
         await call(accounts.OWNER, 'PATCH', '/settings', {
           ...(discountToRestore !== null && { max_discount_percent: discountToRestore }),
           ...(voidWindowToRestore !== null && { sale_void_window_hours: voidWindowToRestore }),
+          ...(cashReceiptToRestore !== null && { require_cash_receipt: cashReceiptToRestore }),
         });
       } catch {
         console.error('Could not restore the settings this test changed. Check the Settings page.');

@@ -47,6 +47,14 @@ export const SETTING_DEFS = {
     max: 720,
     fallback: 24,
   },
+  require_cash_receipt: {
+    label: 'Require a receipt for cash payments too',
+    description: '0 = a receipt is optional for cash (always required for bank, Telebirr and CBE Birr). 1 = every payment needs a receipt photo or PDF.',
+    unit: '0 or 1',
+    min: 0,
+    max: 1,
+    fallback: 0,
+  },
 } as const;
 
 export type SettingKey = keyof typeof SETTING_DEFS;
