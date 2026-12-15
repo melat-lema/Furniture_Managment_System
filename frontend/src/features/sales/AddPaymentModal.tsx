@@ -13,7 +13,7 @@ import { handleFormError, type FormFailure } from '../../lib/form-errors';
 import { formatMoney } from '../../lib/format';
 import type { PaymentMethod, SaleDetail } from '../../types/api';
 import { METHOD_LABEL } from './PaymentBadges';
-import { useAddPayment } from './useSales';
+import { useAddPayment, usePaymentRules } from './useSales';
 
 const METHODS = ['CASH', 'BANK_TRANSFER', 'TELEBIRR', 'CBE_BIRR', 'OTHER'] as const satisfies readonly PaymentMethod[];
 const MONEY = /^\d{1,9}(\.\d{1,2})?$/;
@@ -40,6 +40,7 @@ export default function AddPaymentModal({ open, onClose, sale }: AddPaymentModal
 
 function PaymentForm({ sale, onClose }: { sale: SaleDetail; onClose: () => void }) {
   const add = useAddPayment();
+  const { data: rules } = usePaymentRules();
   const balance = Number(sale.balance);
   const [failure, setFailure] = useState<FormFailure | null>(null);
   const [receipt, setReceipt] = useState<File | null>(null);
@@ -78,11 +79,13 @@ function PaymentForm({ sale, onClose }: { sale: SaleDetail; onClose: () => void 
   });
   const method = watch('method');
   const needsReceipt = method !== 'CASH';
+  // bank, Telebirr and CBE Birr always need a receipt; cash does only if the owner says so
+  const receiptRequired = needsReceipt || Boolean(rules?.requireCashReceipt);
 
   const onSubmit = handleSubmit(async (values) => {
     setFailure(null);
     setReceiptError(null);
-    if (needsReceipt && !receipt) {
+    if (receiptRequired && !receipt) {
       setReceiptError('Upload the receipt (a photo or a PDF) for this payment.');
       return;
     }
@@ -92,7 +95,7 @@ function PaymentForm({ sale, onClose }: { sale: SaleDetail; onClose: () => void 
         amount: Number(values.amount),
         method: values.method,
         referenceNo: values.referenceNo || null,
-        receipt: needsReceipt ? receipt : null,
+        receipt,
       });
       toast.success('Payment recorded', { description: `${formatMoney(values.amount)} for ${sale.code}` });
       onClose();
@@ -121,17 +124,22 @@ function PaymentForm({ sale, onClose }: { sale: SaleDetail; onClose: () => void 
       </div>
 
       {needsReceipt && (
-        <>
-          <TextField
-            label="Transaction or reference number"
-            required
-            placeholder="From the receipt or the bank message"
-            error={errors.referenceNo?.message}
-            {...register('referenceNo')}
-          />
-          <ReceiptPicker value={receipt} onChange={setReceipt} required error={receiptError} disabled={add.isPending} />
-        </>
+        <TextField
+          label="Transaction or reference number"
+          required
+          placeholder="From the receipt or the bank message"
+          error={errors.referenceNo?.message}
+          {...register('referenceNo')}
+        />
       )}
+      <ReceiptPicker
+        value={receipt}
+        onChange={setReceipt}
+        required={receiptRequired}
+        error={receiptError}
+        disabled={add.isPending}
+        hint={receiptRequired ? undefined : 'For cash this is optional. Attach the receipt slip if you have one.'}
+      />
 
       <div className="flex justify-end gap-3 pt-2">
         <Button variant="ghost" onClick={onClose} disabled={add.isPending}>

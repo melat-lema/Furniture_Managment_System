@@ -110,6 +110,16 @@ export async function fetchReceiptLink(paymentId: string): Promise<ReceiptLink> 
   return (await api.get<ReceiptLink>(`/payments/${paymentId}/receipt`)).data;
 }
 
+/** What a showroom must know before recording a payment (for example: is a receipt needed for cash too?). */
+export function usePaymentRules() {
+  return useQuery({
+    queryKey: ['payment-rules'],
+    queryFn: async () => (await api.get<{ requireCashReceipt: boolean }>('/settings/rules')).data,
+    staleTime: 60_000,
+    meta: { silent: true },
+  });
+}
+
 // ------------------------------------------------------------------ cancel, correct, leaderboard
 export function useCancelSale() {
   const queryClient = useQueryClient();

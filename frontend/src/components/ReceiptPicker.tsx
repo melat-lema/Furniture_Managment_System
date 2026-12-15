@@ -1,4 +1,4 @@
-import { CircleAlert, FileText, Paperclip, X } from 'lucide-react';
+import { Camera, CircleAlert, FileText, Paperclip, X } from 'lucide-react';
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { toast } from 'sonner';
 import { compressImage } from '../lib/image';
@@ -10,18 +10,25 @@ interface ReceiptPickerProps {
   value: File | null;
   onChange: (file: File | null) => void;
   error?: string | null;
+  /** true = the payment cannot be saved without a receipt */
   required?: boolean;
   disabled?: boolean;
+  /** replaces the small help line under the buttons */
+  hint?: string;
 }
 
 /**
- * Choose or take a photo of the receipt (or pick a PDF). Photos are shrunk before uploading,
- * so a 6 MB phone picture becomes a few hundred KB on a slow connection.
+ * The receipt of a payment. On a phone it offers two buttons: "Take a photo" opens the camera straight away,
+ * and "Choose a file" picks a photo or a PDF that is already saved. On a computer it offers one upload button.
+ * Photos are shrunk before uploading, so a 6 MB phone picture becomes a few hundred KB on a slow connection.
  */
-export default function ReceiptPicker({ value, onChange, error, required, disabled }: ReceiptPickerProps) {
-  const input = useRef<HTMLInputElement>(null);
+export default function ReceiptPicker({ value, onChange, error, required, disabled, hint }: ReceiptPickerProps) {
+  const cameraInput = useRef<HTMLInputElement>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
+  // a phone or tablet has a camera we can open directly
+  const [touch] = useState(() => typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches);
 
   useEffect(() => {
     if (!value || value.type === 'application/pdf') {
@@ -56,16 +63,19 @@ export default function ReceiptPicker({ value, onChange, error, required, disabl
   };
 
   const isPdf = value?.type === 'application/pdf';
+  const problem = Boolean(error);
 
   return (
     <div>
-      <p className="mb-1.5 text-sm font-medium text-zinc-300">
-        Receipt
-        {required && <span className="ml-0.5 text-gold-400" aria-hidden="true">*</span>}
-      </p>
+      <div className="mb-1.5 flex items-center justify-between">
+        <p className="text-sm font-medium text-zinc-300">Receipt</p>
+        <span className={required ? 'text-xs font-semibold text-gold-400' : 'text-xs text-zinc-500'}>{required ? 'Required' : 'Optional'}</span>
+      </div>
 
+      {/* camera: opens the phone camera directly. file: photos and PDFs already saved on the device */}
+      <input ref={cameraInput} type="file" accept="image/*" capture="environment" className="sr-only" aria-label="Take a photo of the receipt" onChange={(event) => void onPick(event)} />
       <input
-        ref={input}
+        ref={fileInput}
         type="file"
         accept="image/jpeg,image/png,image/webp,application/pdf"
         className="sr-only"
@@ -86,8 +96,8 @@ export default function ReceiptPicker({ value, onChange, error, required, disabl
             <p className="truncate text-sm text-zinc-200">{isPdf ? value.name : 'Photo ready'}</p>
             <p className="text-xs text-zinc-500">{Math.max(1, Math.round(value.size / 1024))} KB</p>
           </div>
-          <Button variant="ghost" size="sm" disabled={disabled || busy} onClick={() => input.current?.click()}>
-            Change
+          <Button variant="ghost" size="sm" disabled={disabled || busy} onClick={() => (touch ? cameraInput : fileInput).current?.click()}>
+            Replace
           </Button>
           <button
             type="button"
@@ -100,25 +110,40 @@ export default function ReceiptPicker({ value, onChange, error, required, disabl
           </button>
         </div>
       ) : (
-        <Button
-          variant="secondary"
-          disabled={disabled}
-          loading={busy}
-          icon={<Paperclip className="h-4 w-4" aria-hidden="true" />}
-          onClick={() => input.current?.click()}
-          className={error ? 'border-red-500/60' : ''}
-        >
-          Take or choose the receipt
-        </Button>
+        <div className={`grid gap-2 ${touch ? 'grid-cols-2' : ''}`}>
+          {touch && (
+            <Button
+              variant="secondary"
+              disabled={disabled}
+              loading={busy}
+              icon={<Camera className="h-4 w-4" aria-hidden="true" />}
+              onClick={() => cameraInput.current?.click()}
+              className={problem ? 'border-red-500/60' : ''}
+            >
+              Take a photo
+            </Button>
+          )}
+          <Button
+            variant="secondary"
+            disabled={disabled}
+            loading={busy && !touch}
+            icon={<Paperclip className="h-4 w-4" aria-hidden="true" />}
+            onClick={() => fileInput.current?.click()}
+            className={problem ? 'border-red-500/60' : ''}
+          >
+            {touch ? 'Choose a file' : 'Upload a photo or PDF'}
+          </Button>
+        </div>
       )}
 
-      {error && (
+      {error ? (
         <p role="alert" className="mt-1.5 flex items-center gap-1.5 text-sm text-red-400">
           <CircleAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
           {error}
         </p>
+      ) : (
+        <p className="mt-1.5 text-xs text-zinc-500">{hint ?? 'A photo (JPEG, PNG, WebP) or a PDF, up to 5 MB.'}</p>
       )}
-      {!error && <p className="mt-1.5 text-xs text-zinc-500">A photo (JPEG, PNG, WebP) or a PDF, up to 5 MB.</p>}
     </div>
   );
 }
