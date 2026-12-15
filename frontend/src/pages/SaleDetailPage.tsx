@@ -222,7 +222,7 @@ export default function SaleDetailPage() {
                     View receipt
                   </Button>
                 ) : (
-                  <span className="text-xs text-zinc-600">No receipt (cash)</span>
+                  <span className="text-xs text-zinc-600">{payment.method === 'CASH' ? 'Cash, no receipt attached' : 'No receipt attached'}</span>
                 )}
               </li>
             ))}

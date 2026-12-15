@@ -20,6 +20,7 @@ export function useSaveSettings() {
       Promise.all([
         queryClient.invalidateQueries({ queryKey: ['settings'] }),
         queryClient.invalidateQueries({ queryKey: ['stock'] }),
+        queryClient.invalidateQueries({ queryKey: ['payment-rules'] }),
       ]),
   });
 }

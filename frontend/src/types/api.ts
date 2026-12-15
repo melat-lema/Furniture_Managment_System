@@ -281,7 +281,8 @@ export interface SettingRecord {
     | 'max_discount_percent'
     | 'payment_reminder_hours'
     | 'payment_escalation_hours'
-    | 'sale_void_window_hours';
+    | 'sale_void_window_hours'
+    | 'require_cash_receipt';
   label: string;
   description: string;
   unit: string;

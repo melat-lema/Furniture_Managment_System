@@ -18,7 +18,7 @@ const WHOLE = /^\d{1,4}$/;
 const GROUPS: Array<{ title: string; keys: SettingRecord['key'][] }> = [
   { title: 'Stock', keys: ['low_stock_threshold'] },
   { title: 'Sales', keys: ['max_discount_percent', 'sale_void_window_hours'] },
-  { title: 'Payments', keys: ['payment_reminder_hours', 'payment_escalation_hours'] },
+  { title: 'Payments', keys: ['payment_reminder_hours', 'payment_escalation_hours', 'require_cash_receipt'] },
 ];
 
 export default function SettingsPage() {

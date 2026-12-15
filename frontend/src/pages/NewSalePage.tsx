@@ -14,7 +14,7 @@ import EmptyState from '../components/ui/EmptyState';
 import PageHeader from '../components/ui/PageHeader';
 import { useAuth } from '../features/auth/useAuth';
 import { METHOD_LABEL } from '../features/sales/PaymentBadges';
-import { useAddPayment, useCreateSale } from '../features/sales/useSales';
+import { useAddPayment, useCreateSale, usePaymentRules } from '../features/sales/useSales';
 import { useSalespeople } from '../features/salespeople/useSalespeople';
 import { toApiError } from '../lib/errors';
 import { handleFormError, type FormFailure } from '../lib/form-errors';
@@ -91,6 +91,7 @@ const schema = z
     path: ['payReference'],
   });
 type Values = z.input<typeof schema>;
+type SubmittedValues = z.output<typeof schema>;
 
 export default function NewSalePage() {
   const { user } = useAuth();
@@ -98,6 +99,7 @@ export default function NewSalePage() {
   const { data: salespeople, isPending: loadingPeople } = useSalespeople();
   const createSale = useCreateSale();
   const addPayment = useAddPayment();
+  const { data: rules } = usePaymentRules();
 
   const [failure, setFailure] = useState<FormFailure | null>(null);
   const [receipt, setReceipt] = useState<File | null>(null);
@@ -136,7 +138,8 @@ export default function NewSalePage() {
   const subtotal = subtotalOf(items);
   const discount = Number.isFinite(num(discountText)) ? num(discountText) : 0;
   const total = Math.max(0, subtotal - discount);
-  const needsReceipt = payNow && payMethod !== 'CASH';
+  // bank, Telebirr and CBE Birr always need a receipt; cash does only if the owner says so
+  const needsReceipt = payNow && (payMethod !== 'CASH' || Boolean(rules?.requireCashReceipt));
 
   // Start the "amount received" at the total, until the person types their own number.
   useEffect(() => {
@@ -146,7 +149,7 @@ export default function NewSalePage() {
   const onSubmit = handleSubmit(async (values) => {
     setFailure(null);
     setReceiptError(null);
-    if (values.payNow && values.payMethod !== 'CASH' && !receipt) {
+    if (values.payNow && (values.payMethod !== 'CASH' || rules?.requireCashReceipt) && !receipt) {
       setReceiptError('Upload the receipt (a photo or a PDF) for this payment.');
       return;
     }
@@ -181,7 +184,7 @@ export default function NewSalePage() {
           amount: Number(values.payAmount),
           method: values.payMethod,
           referenceNo: values.payReference || null,
-          receipt: values.payMethod === 'CASH' ? null : receipt,
+          receipt,
         });
       } catch (error) {
         toast.warning('Sale saved, but the payment was not recorded', {
@@ -355,34 +358,23 @@ export default function NewSalePage() {
                 </SelectField>
               </div>
 
-              {needsReceipt && (
-                <>
-                  <TextField
-                    label="Transaction or reference number"
-                    required
-                    placeholder="From the receipt or the bank message"
-                    error={errors.payReference?.message}
-                    {...register('payReference')}
-                  />
-                  <div className="space-y-1.5">
-                    <label htmlFor="sale-payment-receipt" className="block text-sm font-medium text-zinc-300">
-                      Payment receipt <span className="text-red-400">*</span>
-                    </label>
-                    <input
-                      id="sale-payment-receipt"
-                      type="file"
-                      accept="image/*,.pdf"
-                      disabled={busy}
-                      onChange={(event) => {
-                        setReceipt(event.target.files?.[0] ?? null);
-                        if (event.target.files?.[0]) setReceiptError(null);
-                      }}
-                      className="block w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-sm text-zinc-300 file:mr-3 file:rounded-lg file:border-0 file:bg-gold-500 file:px-3 file:py-2 file:text-sm file:font-medium file:text-ink-950"
-                    />
-                    {receiptError && <p role="alert" className="text-sm text-red-400">{receiptError}</p>}
-                  </div>
-                </>
+              {payMethod !== 'CASH' && (
+                <TextField
+                  label="Transaction or reference number"
+                  required
+                  placeholder="From the receipt or the bank message"
+                  error={errors.payReference?.message}
+                  {...register('payReference')}
+                />
               )}
+              <ReceiptPicker
+                value={receipt}
+                onChange={setReceipt}
+                required={needsReceipt}
+                error={receiptError}
+                disabled={busy}
+                hint={needsReceipt ? undefined : 'For cash this is optional. Attach the receipt slip if you have one.'}
+              />
             </>
           )}
         </section>
