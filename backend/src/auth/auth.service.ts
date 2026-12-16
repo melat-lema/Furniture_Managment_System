@@ -268,14 +268,15 @@ export class AuthService {
     }
 
     const passwordHash = await bcrypt.hash(dto.newPassword, BCRYPT_ROUNDS);
-    await this.prisma.$transaction([
-      this.prisma.user.update({ where: { id: user.id }, data: { passwordHash } }),
+    // one step after the other, but all or nothing
+    await this.prisma.$transaction(async (tx) => {
+      await tx.user.update({ where: { id: user.id }, data: { passwordHash } });
       // Every other device is signed out; this one stays.
-      this.prisma.session.updateMany({
+      await tx.session.updateMany({
         where: { userId: user.id, id: { not: user.sessionId }, revokedAt: null },
         data: { revokedAt: new Date() },
-      }),
-    ]);
+      });
+    });
 
     await this.audit.log({
       userId: user.id,

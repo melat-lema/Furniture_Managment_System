@@ -60,7 +60,7 @@ export class PaymentsService {
     }
     const where: Prisma.PaymentWhereInput = { AND: and };
 
-    const [rows, total] = await this.prisma.$transaction([
+    const [rows, total] = await Promise.all([
       this.prisma.payment.findMany({
         where,
         include: ROW_INCLUDE,

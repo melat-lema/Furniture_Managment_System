@@ -155,7 +155,7 @@ export class PublicService {
     const pageSize = Math.min(query.pageSize, 24);
     const sort = this.showPrices() ? query.sort : undefined;
 
-    const [rows, total] = await this.prisma.$transaction([
+    const [rows, total] = await Promise.all([
       this.prisma.product.findMany({
         where,
         select: CARD_SELECT,

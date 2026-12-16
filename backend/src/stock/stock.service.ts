@@ -142,7 +142,7 @@ export class StockService {
       },
     };
 
-    const [rows, total] = await this.prisma.$transaction([
+    const [rows, total] = await Promise.all([
       this.prisma.stockLevel.findMany({
         where,
         include: { product: { select: PRODUCT_CARD } },
@@ -182,7 +182,7 @@ export class StockService {
       }),
     };
 
-    const [products, total] = await this.prisma.$transaction([
+    const [products, total] = await Promise.all([
       this.prisma.product.findMany({ where, select: PRODUCT_CARD, orderBy: { name: 'asc' }, ...pageArgs(query) }),
       this.prisma.product.count({ where }),
     ]);
@@ -222,7 +222,7 @@ export class StockService {
       ...(query.reason && { reason: query.reason }),
     };
 
-    const [rows, total] = await this.prisma.$transaction([
+    const [rows, total] = await Promise.all([
       this.prisma.stockMovement.findMany({
         where,
         orderBy: { createdAt: 'desc' },
@@ -290,7 +290,7 @@ export class StockService {
       ...(canViewAllLocations(user.role) ? {} : { locationId: user.locationId ?? '__none__' }),
     };
 
-    const [rows, total] = await this.prisma.$transaction([
+    const [rows, total] = await Promise.all([
       this.prisma.stockLevel.findMany({
         where,
         include: {

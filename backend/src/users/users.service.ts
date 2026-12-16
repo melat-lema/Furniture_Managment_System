@@ -67,7 +67,7 @@ export class UsersService {
       }),
     };
 
-    const [rows, total] = await this.prisma.$transaction([
+    const [rows, total] = await Promise.all([
       this.prisma.user.findMany({
         where,
         select: USER_SELECT,

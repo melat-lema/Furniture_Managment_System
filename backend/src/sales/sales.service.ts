@@ -76,7 +76,7 @@ export class SalesService {
     }
 
     const where: Prisma.SaleWhereInput = and.length > 0 ? { AND: and } : {};
-    const [rows, total] = await this.prisma.$transaction([
+    const [rows, total] = await Promise.all([
       this.prisma.sale.findMany({ where, include: LIST_INCLUDE, orderBy: { soldAt: 'desc' }, ...pageArgs(query) }),
       this.prisma.sale.count({ where }),
     ]);
@@ -253,13 +253,6 @@ export class SalesService {
           errors: [{ field: 'receipt', message: 'A receipt is required for this payment method.' }],
         });
       }
-    } else if (!file && (await this.settings.getNumber('require_cash_receipt')) === 1) {
-      // the owner chose to require a receipt for cash as well
-      throw new ConflictException({
-        code: ErrorCode.RECEIPT_REQUIRED,
-        message: 'Upload the receipt (a photo or a PDF) for this payment too. The owner requires a receipt for cash payments.',
-        errors: [{ field: 'receipt', message: 'A receipt is required for every payment.' }],
-      });
     }
 
     let receiptPath: string | null = null;

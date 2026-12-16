@@ -105,7 +105,7 @@ export class TransfersService {
     if (query.search) and.push({ code: { contains: query.search, mode: 'insensitive' } });
 
     const where: Prisma.TransferWhereInput = and.length > 0 ? { AND: and } : {};
-    const [rows, total] = await this.prisma.$transaction([
+    const [rows, total] = await Promise.all([
       this.prisma.transfer.findMany({
         where,
         include: LIST_INCLUDE,
