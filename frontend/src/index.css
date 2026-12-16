@@ -91,3 +91,16 @@
     transition-duration: 0.01ms !important;
   }
 }
+/* Browsers paint saved logins pale yellow. Keep the field dark, like every other field on the sign-in page. */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active,
+textarea:-webkit-autofill,
+select:-webkit-autofill {
+  -webkit-text-fill-color: #f4f4f5;
+  caret-color: #f4f4f5;
+  -webkit-box-shadow: 0 0 0 1000px #070707 inset;
+  box-shadow: 0 0 0 1000px #070707 inset;
+  transition: background-color 600000s 0s, color 600000s 0s;
+}

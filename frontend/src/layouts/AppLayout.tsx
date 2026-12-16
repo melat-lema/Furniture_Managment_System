@@ -1,6 +1,6 @@
 import { LoaderCircle, LogOut, Menu, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import BrandLogo from '../components/BrandLogo';
 import { useAuth } from '../features/auth/useAuth';
 import { usePaymentsSummary } from '../features/payments/usePayments';
@@ -18,6 +18,11 @@ interface SidebarProps {
 
 function Sidebar({ user, signingOut, onNavigate, onLogout }: SidebarProps) {
   const items = NAV_BY_ROLE[user.role];
+  const { pathname } = useLocation();
+  // Only the most specific page is highlighted. Without this, "My sales" (/sales) also lit up on "New sale" (/sales/new).
+  const activeTo = items
+    .filter((item) => !item.soon && (item.to === '/' ? pathname === '/' : pathname === item.to || pathname.startsWith(`${item.to}/`)))
+    .sort((a, b) => b.to.length - a.to.length)[0]?.to;
   const { data: transferSummary } = useTransferSummary();
   const waiting = transferSummary?.incomingWaiting ?? 0;
   const { data: paymentsSummary } = usePaymentsSummary(user.role === 'OWNER');
@@ -48,19 +53,17 @@ function Sidebar({ user, signingOut, onNavigate, onLogout }: SidebarProps) {
               </span>
             </div>
           ) : (
-            <NavLink
+            <Link
               key={item.label}
               to={item.to}
-              end={item.to === '/'}
               onClick={onNavigate}
-              className={({ isActive }) =>
-                cn(
-                  'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition',
-                  isActive
-                    ? 'bg-gold-500/10 text-gold-300 ring-1 ring-gold-500/30'
-                    : 'text-zinc-400 hover:bg-white/5 hover:text-zinc-100',
-                )
-              }
+              aria-current={item.to === activeTo ? 'page' : undefined}
+              className={cn(
+                'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition',
+                item.to === activeTo
+                  ? 'bg-gold-500/10 text-gold-300 ring-1 ring-gold-500/30'
+                  : 'text-zinc-400 hover:bg-white/5 hover:text-zinc-100',
+              )}
             >
               <item.icon className="h-5 w-5" aria-hidden="true" />
               {item.label}
@@ -80,7 +83,7 @@ function Sidebar({ user, signingOut, onNavigate, onLogout }: SidebarProps) {
                   {waitingPayments}
                 </span>
               )}
-            </NavLink>
+            </Link>
           ),
         )}
       </nav>
